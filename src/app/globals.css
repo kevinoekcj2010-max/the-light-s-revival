@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  background-color: #07050b;
+  color: #f5f3fa;
+}
+
+body {
+  font-family: var(--font-inter), sans-serif;
+  overscroll-behavior-y: none;
+}
+
+/* Thin, subtle scrollbars that fit the dark/violet theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(124, 58, 237, 0.35);
+  border-radius: 999px;
+}
+
+/* Horizontal rails (Continue Listening, Recently Added, Books) */
+.rail {
+  display: flex;
+  gap: 0.875rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximate;
+  padding-bottom: 0.25rem;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.rail > * {
+  scroll-snap-align: start;
+}
+
+/* Glassmorphism card surface used throughout the app */
+.glass {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.06),
+    rgba(255, 255, 255, 0.02)
+  );
+  border: 1px solid rgba(196, 166, 245, 0.14);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.glass-strong {
+  background: rgba(16, 11, 28, 0.72);
+  border: 1px solid rgba(196, 166, 245, 0.18);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+}
+
+/* The "living light" signature — a slow-breathing radial glow used behind
+   hero artwork and anything currently playing. */
+.living-light {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(
+    circle at 50% 35%,
+    rgba(168, 85, 247, 0.55),
+    rgba(124, 58, 237, 0.18) 45%,
+    transparent 70%
+  );
+  filter: blur(40px);
+  pointer-events: none;
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, #f5f3fa 0%, #c4a6f5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
