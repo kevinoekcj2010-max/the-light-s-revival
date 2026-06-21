@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { createChapter, updateChapter } from "@/lib/chapters";
 import { ArtworkUploader } from "@/components/admin/ArtworkUploader";
-import { AudioUploader } from "@/components/admin/AudioUploader";
+import { MultiAudioUploader } from "@/components/admin/MultiAudioUploader";
 import { Field, TextInput, TextArea, Toggle, SubmitButton } from "@/components/admin/FormFields";
-import type { Chapter, ScriptureVerse } from "@/types";
+import type { Chapter, ChapterAudio, ScriptureVerse } from "@/types";
 
 function versesToText(verses: ScriptureVerse[]): string {
   return verses.map((v) => v.text).join("\n");
@@ -16,7 +16,7 @@ function textToVerses(text: string): ScriptureVerse[] {
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean)
-    .map((text, i) => ({ verse: i + 1, text }));
+    .map((t, i) => ({ verse: i + 1, text: t }));
 }
 
 function listToText(items: string[]): string {
@@ -45,7 +45,17 @@ export function ChapterForm({
   const [scriptureText, setScriptureText] = useState(
     chapter ? versesToText(chapter.scripture) : ""
   );
-  const [audioUrl, setAudioUrl] = useState<string | null>(chapter?.audioUrl ?? null);
+
+  // Multi-audio: start with existing audioFiles, or migrate legacy audioUrl
+  const [audioFiles, setAudioFiles] = useState<ChapterAudio[]>(() => {
+    if (chapter?.audioFiles?.length) return chapter.audioFiles;
+    // Migrate old single audioUrl into the new array format
+    if (chapter?.audioUrl) {
+      return [{ id: "legacy", title: "Teaching", url: chapter.audioUrl, durationSeconds: null }];
+    }
+    return [];
+  });
+
   const [overview, setOverview] = useState(chapter?.summary.overview ?? "");
   const [keyLessonsText, setKeyLessonsText] = useState(
     chapter ? listToText(chapter.summary.keyLessons) : ""
@@ -71,8 +81,10 @@ export function ChapterForm({
           keyLessons: textToList(keyLessonsText),
           practicalApplication,
         },
-        audioUrl,
-        audioDurationSeconds: chapter?.audioDurationSeconds ?? null,
+        // Keep legacy audioUrl pointing at the first track for backwards compat
+        audioUrl: audioFiles[0]?.url ?? null,
+        audioDurationSeconds: null,
+        audioFiles,
         published,
       };
 
@@ -122,14 +134,19 @@ export function ChapterForm({
             rows={10}
             value={scriptureText}
             onChange={(e) => setScriptureText(e.target.value)}
-            placeholder={"In the beginning God created the heavens and the earth.\nNow the earth was formless and empty…"}
+            placeholder={"In the beginning God created the heavens and the earth.\nNow the earth was formless and empty\u2026"}
           />
         </Field>
       </div>
 
       <div className="glass space-y-3 rounded-2xl p-4">
-        <h3 className="text-xs font-semibold uppercase tracking-widest text-amethyst">Podcast Audio</h3>
-        <AudioUploader value={audioUrl} onChange={setAudioUrl} />
+        <h3 className="text-xs font-semibold uppercase tracking-widest text-amethyst">
+          Podcast Audio
+        </h3>
+        <p className="text-xs text-mist">
+          Upload one or more audio tracks per chapter — e.g. Part 1, Part 2, or a Youth Version.
+        </p>
+        <MultiAudioUploader value={audioFiles} onChange={setAudioFiles} />
       </div>
 
       <div className="glass space-y-4 rounded-2xl p-4">
@@ -152,7 +169,7 @@ export function ChapterForm({
       <Toggle checked={published} onChange={setPublished} label="Published" />
 
       <SubmitButton disabled={submitting}>
-        {submitting ? "Saving…" : chapter ? "Save Changes" : "Create Chapter"}
+        {submitting ? "Saving\u2026" : chapter ? "Save Changes" : "Create Chapter"}
       </SubmitButton>
     </form>
   );

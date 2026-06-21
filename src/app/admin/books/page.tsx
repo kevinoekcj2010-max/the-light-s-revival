@@ -138,7 +138,7 @@ function NewBookForm({ onCreated }: { onCreated: () => void }) {
           placeholder="Genesis"
         />
       </Field>
-      <Field label="URL Slug" hint="Used in the book's web address.">
+      <Field label="URL Slug" hint="Used in the book&apos;s web address.">
         <TextInput
           required
           value={slug}

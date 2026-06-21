@@ -32,6 +32,7 @@ function toChapter(id: string, data: any): Chapter {
     },
     audioUrl: data.audioUrl ?? null,
     audioDurationSeconds: data.audioDurationSeconds ?? null,
+    audioFiles: data.audioFiles ?? [],
     published: data.published ?? false,
     createdAt: data.createdAt?.toMillis?.() ?? data.createdAt ?? 0,
     updatedAt: data.updatedAt?.toMillis?.() ?? data.updatedAt ?? 0,

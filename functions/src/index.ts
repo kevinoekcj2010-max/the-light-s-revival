@@ -1,5 +1,5 @@
 /**
- * Through The Word — Cloud Functions
+ * The Light's Revival — Cloud Functions
  *
  * Triggers that send push notifications to all subscribed devices whenever
  * an admin publishes new content.
@@ -174,7 +174,7 @@ export const onBookPublished = onDocumentWritten(
 
     await sendToAllSubscribers({
       title: "New book added",
-      body: `"${after.title}" is now available in Through The Word.`,
+      body: `"${after.title}" is now available in The Light's Revival.`,
       url: `/books/${after.slug}`,
     });
   }

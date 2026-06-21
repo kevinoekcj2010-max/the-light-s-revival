@@ -7,6 +7,7 @@ import { BottomNav } from "@/components/layout/BottomNav";
 import { MiniPlayer } from "@/components/layout/MiniPlayer";
 import { FullPlayer } from "@/components/layout/FullPlayer";
 import { ServiceWorkerRegister } from "@/components/ui/ServiceWorkerRegister";
+import { SplashScreen } from "@/components/ui/SplashScreen";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -59,6 +60,7 @@ export default function RootLayout({
         <AuthProvider>
           <AudioPlayerProvider>
             <ServiceWorkerRegister />
+            <SplashScreen />
             <main className="min-h-screen pb-32">{children}</main>
             <MiniPlayer />
             <BottomNav />

@@ -9,7 +9,7 @@ import { getBookById } from "@/lib/books";
 import { recordChapterOpened } from "@/lib/library";
 import { useAudioPlayer } from "@/contexts/AudioPlayerContext";
 import { formatDuration } from "@/lib/utils";
-import type { Chapter, Book } from "@/types";
+import type { Chapter, Book, ChapterAudio } from "@/types";
 
 type Tab = "scripture" | "podcast" | "summary";
 
@@ -22,7 +22,19 @@ export default function StudyHubPage() {
   const [loading, setLoading] = useState(true);
 
   const { track, isPlaying, playTrack, togglePlay } = useAudioPlayer();
-  const isCurrent = track?.chapterId === chapter?.id;
+
+  // Build the effective audio list (new multi + legacy fallback)
+  const audioTracks: ChapterAudio[] = chapter
+    ? chapter.audioFiles?.length
+      ? chapter.audioFiles
+      : chapter.audioUrl
+      ? [{ id: "legacy", title: "Teaching", url: chapter.audioUrl, durationSeconds: null }]
+      : []
+    : [];
+
+  const hasAudio = audioTracks.length > 0;
+  const firstTrack = audioTracks[0] ?? null;
+  const currentTrackIsInChapter = track && audioTracks.some((a) => a.url === track.audioUrl);
 
   useEffect(() => {
     (async () => {
@@ -38,17 +50,16 @@ export default function StudyHubPage() {
           chapterNumber: c.chapterNumber,
           chapterTitle: c.title,
           artworkUrl: c.artworkUrl,
-          audioUrl: c.audioUrl,
+          audioUrl: c.audioFiles?.[0]?.url ?? c.audioUrl,
         });
-        if (c.audioUrl) setTab("scripture");
       }
       setLoading(false);
     })();
   }, [params.chapterId]);
 
-  function handlePlay() {
-    if (!chapter || !chapter.audioUrl || !book) return;
-    if (isCurrent) {
+  function handlePlayTrack(audio: ChapterAudio) {
+    if (!chapter || !book) return;
+    if (track?.audioUrl === audio.url) {
       togglePlay();
       return;
     }
@@ -57,10 +68,14 @@ export default function StudyHubPage() {
       bookId: chapter.bookId,
       bookTitle: book.title,
       chapterNumber: chapter.chapterNumber,
-      chapterTitle: chapter.title,
+      chapterTitle: `${chapter.title}${audioTracks.length > 1 ? ` — ${audio.title}` : ""}`,
       artworkUrl: chapter.artworkUrl,
-      audioUrl: chapter.audioUrl,
+      audioUrl: audio.url,
     });
+  }
+
+  function handleHeroPlay() {
+    if (firstTrack) handlePlayTrack(firstTrack);
   }
 
   if (loading) {
@@ -104,13 +119,13 @@ export default function StudyHubPage() {
             <h1 className="mt-1 font-display text-2xl text-bone">{chapter.title}</h1>
           </div>
 
-          {chapter.audioUrl && (
+          {hasAudio && (
             <button
-              onClick={handlePlay}
+              onClick={handleHeroPlay}
               className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-violet-bright text-void shadow-glow"
-              aria-label={isCurrent && isPlaying ? "Pause" : "Play"}
+              aria-label={currentTrackIsInChapter && isPlaying ? "Pause" : "Play"}
             >
-              {isCurrent && isPlaying ? (
+              {currentTrackIsInChapter && isPlaying ? (
                 <Pause size={20} fill="currentColor" />
               ) : (
                 <Play size={20} fill="currentColor" />
@@ -137,6 +152,11 @@ export default function StudyHubPage() {
             }`}
           >
             {label}
+            {key === "podcast" && audioTracks.length > 1 && (
+              <span className="ml-1 rounded-full bg-violet-bright/20 px-1.5 py-0.5 text-[10px] text-violet-bright">
+                {audioTracks.length}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -144,7 +164,12 @@ export default function StudyHubPage() {
       <div className="px-5 pb-10 pt-4">
         {tab === "scripture" && <ScriptureTab chapter={chapter} />}
         {tab === "podcast" && (
-          <PodcastTab chapter={chapter} book={book} onPlay={handlePlay} />
+          <PodcastTab
+            audioTracks={audioTracks}
+            currentUrl={track?.audioUrl ?? null}
+            isPlaying={isPlaying}
+            onPlay={handlePlayTrack}
+          />
         )}
         {tab === "summary" && <SummaryTab chapter={chapter} />}
       </div>
@@ -160,9 +185,7 @@ function ScriptureTab({ chapter }: { chapter: Chapter }) {
     <div className="font-reading space-y-4 text-[17px] leading-[1.9] text-bone/95">
       {chapter.scripture.map((v) => (
         <p key={v.verse}>
-          <span className="mr-2 align-super text-xs font-semibold text-amethyst">
-            {v.verse}
-          </span>
+          <span className="mr-2 align-super text-xs font-semibold text-amethyst">{v.verse}</span>
           {v.text}
         </p>
       ))}
@@ -171,42 +194,67 @@ function ScriptureTab({ chapter }: { chapter: Chapter }) {
 }
 
 function PodcastTab({
-  chapter,
+  audioTracks,
+  currentUrl,
+  isPlaying,
   onPlay,
 }: {
-  chapter: Chapter;
-  book: Book;
-  onPlay: () => void;
+  audioTracks: ChapterAudio[];
+  currentUrl: string | null;
+  isPlaying: boolean;
+  onPlay: (audio: ChapterAudio) => void;
 }) {
-  const { track, isPlaying, currentTime, duration } = useAudioPlayer();
-  const isCurrent = track?.chapterId === chapter.id;
+  const { currentTime, duration } = useAudioPlayer();
 
-  if (!chapter.audioUrl) {
+  if (audioTracks.length === 0) {
     return <p className="text-mist">No teaching audio has been uploaded for this chapter yet.</p>;
   }
 
-  const progress = isCurrent && duration > 0 ? (currentTime / duration) * 100 : 0;
-
   return (
-    <div className="glass rounded-2xl p-5 text-center">
-      <p className="mb-4 text-sm text-mist">
-        {isCurrent
-          ? `${formatDuration(currentTime)} / ${formatDuration(duration)}`
-          : "Tap to begin this teaching"}
-      </p>
-      <div className="mb-5 h-1 w-full overflow-hidden rounded-full bg-white/10">
-        <div className="h-full bg-violet-bright" style={{ width: `${progress}%` }} />
-      </div>
-      <button
-        onClick={onPlay}
-        className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-violet-bright text-void shadow-glow"
-      >
-        {isCurrent && isPlaying ? (
-          <Pause size={22} fill="currentColor" />
-        ) : (
-          <Play size={22} fill="currentColor" />
-        )}
-      </button>
+    <div className="space-y-3">
+      {audioTracks.map((audio, idx) => {
+        const isCurrent = currentUrl === audio.url;
+        const progress = isCurrent && duration > 0 ? (currentTime / duration) * 100 : 0;
+
+        return (
+          <div key={audio.id} className="glass rounded-2xl p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <p className="text-sm font-semibold text-bone">{audio.title}</p>
+                {audioTracks.length > 1 && (
+                  <p className="text-xs text-mist">Track {idx + 1} of {audioTracks.length}</p>
+                )}
+              </div>
+              <button
+                onClick={() => onPlay(audio)}
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-violet-bright text-void shadow-glow"
+                aria-label={isCurrent && isPlaying ? "Pause" : "Play"}
+              >
+                {isCurrent && isPlaying ? (
+                  <Pause size={20} fill="currentColor" />
+                ) : (
+                  <Play size={20} fill="currentColor" />
+                )}
+              </button>
+            </div>
+
+            {isCurrent && (
+              <div>
+                <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full bg-violet-bright transition-all"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+                <div className="mt-1 flex justify-between text-xs text-mist">
+                  <span>{formatDuration(currentTime)}</span>
+                  <span>{formatDuration(duration)}</span>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

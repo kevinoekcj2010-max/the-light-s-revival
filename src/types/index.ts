@@ -13,6 +13,16 @@ export interface Book {
   updatedAt: number;
 }
 
+/** A single audio track inside a chapter. Chapters can have many of these. */
+export interface ChapterAudio {
+  /** Client-generated UUID so React can key on it */
+  id: string;
+  /** e.g. "Part 1", "Full Teaching", "Youth Version" */
+  title: string;
+  url: string;
+  durationSeconds: number | null;
+}
+
 export interface Chapter {
   id: string;
   bookId: string;
@@ -21,8 +31,11 @@ export interface Chapter {
   artworkUrl: string;
   scripture: ScriptureVerse[];
   summary: ChapterSummary;
+  /** Legacy single-audio field — kept for backwards compat with old documents */
   audioUrl: string | null;
   audioDurationSeconds: number | null;
+  /** New: multiple audio tracks per chapter */
+  audioFiles: ChapterAudio[];
   published: boolean;
   createdAt: number;
   updatedAt: number;

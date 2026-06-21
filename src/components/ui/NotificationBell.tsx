@@ -41,7 +41,6 @@ export function NotificationBell() {
     setShowPrompt(false);
   }
 
-  // Don't render at all if push isn't available in this browser
   if (state === "unsupported") return null;
 
   return (
@@ -76,7 +75,7 @@ export function NotificationBell() {
             <>
               <p className="mb-1 text-sm font-medium text-bone">Notifications on</p>
               <p className="mb-4 text-xs leading-relaxed text-mist">
-                You'll be notified whenever a new chapter or teaching is published.
+                You&apos;ll be notified whenever a new chapter or teaching is published.
               </p>
               <button
                 onClick={handleUnsubscribe}
@@ -89,19 +88,19 @@ export function NotificationBell() {
             <>
               <p className="mb-1 text-sm font-medium text-bone">Notifications blocked</p>
               <p className="text-xs leading-relaxed text-mist">
-                You've blocked notifications for this site. To re-enable, go to
-                your browser's site settings and allow notifications for this app.
+                You&apos;ve blocked notifications for this site. To re-enable, go to
+                your browser&apos;s site settings and allow notifications for this app.
               </p>
             </>
           ) : state === "subscribing" ? (
-            <p className="text-sm text-mist">Setting up notifications…</p>
+            <p className="text-sm text-mist">Setting up notifications&hellip;</p>
           ) : (
             <>
               <BellRing size={20} className="mb-3 text-violet-bright" />
               <p className="mb-1 text-sm font-medium text-bone">Stay up to date</p>
               <p className="mb-4 text-xs leading-relaxed text-mist">
                 Get a notification whenever a new chapter, teaching audio, or topic
-                is published — even when the app is closed.
+                is published &mdash; even when the app is closed.
               </p>
               <button
                 onClick={handleSubscribe}

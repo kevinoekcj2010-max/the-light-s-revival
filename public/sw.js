@@ -1,4 +1,4 @@
-// Minimal offline-shell service worker for Through The Word.
+// Offline-shell service worker for The Light's Revival.
 // Caches the app shell so the UI loads instantly and degrades gracefully
 // offline. Content data (Firestore) and media (Storage) are intentionally
 // NOT cached here — they're fetched live so admin edits show up immediately.
